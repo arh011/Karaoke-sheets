@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karaoke PDF Maker</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1d1d1f;
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      font-size: 1rem;
+      color: #6e6e73;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .field-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #6e6e73;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border: 1.5px solid #d2d2d7;
+      border-radius: 10px;
+      background: #fafafa;
+      color: #1d1d1f;
+      -webkit-appearance: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #0071e3;
+      background: #fff;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      padding: 14px;
+      font-size: 1rem;
+      line-height: 1.6;
+      border: 1.5px solid #d2d2d7;
+      border-radius: 10px;
+      background: #fafafa;
+      color: #1d1d1f;
+      resize: vertical;
+      font-family: inherit;
+      -webkit-appearance: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #0071e3;
+      background: #fff;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: #aeaeb2;
+      margin-top: 6px;
+    }
+
+    .options-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .options-row label {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #1d1d1f;
+    }
+
+    select {
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      border: 1.5px solid #d2d2d7;
+      border-radius: 10px;
+      background: #fafafa;
+      color: #1d1d1f;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236e6e73' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: #0071e3;
+    }
+
+    .btn-generate {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      background: #0071e3;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-generate:hover { background: #0077ed; }
+    .btn-generate:active { transform: scale(0.98); background: #006acc; }
+    .btn-generate:disabled { background: #aeaeb2; cursor: not-allowed; transform: none; }
+
+    .status {
+      margin-top: 1rem;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status.error {
+      background: #fff2f2;
+      color: #c0392b;
+      border: 1px solid #f5c6c6;
+      display: block;
+    }
+
+    .status.info {
+      background: #f0f7ff;
+      color: #0071e3;
+      border: 1px solid #b3d4f5;
+      display: block;
+    }
+
+    .status.success {
+      background: #f0faf0;
+      color: #1a7f37;
+      border: 1px solid #b3ddb3;
+      display: block;
+    }
+
+    .preview-section {
+      margin-top: 2rem;
+      display: none;
+    }
+
+    .preview-section h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #6e6e73;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .page-thumb {
+      background: #fff;
+      border: 1px solid #d2d2d7;
+      border-radius: 8px;
+      aspect-ratio: 11 / 8.5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px;
+      position: relative;
+    }
+
+    .page-thumb .thumb-header {
+      position: absolute;
+      top: 6px;
+      font-size: 7px;
+      color: #aeaeb2;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      text-align: center;
+      width: 100%;
+      padding: 0 6px;
+    }
+
+    .page-thumb .thumb-lines {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .page-thumb .thumb-line {
+      font-size: 10px;
+      font-weight: 700;
+      color: #1d1d1f;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .page-thumb .thumb-section {
+      font-size: 7px;
+      font-weight: 400;
+      color: #aeaeb2;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: center;
+    }
+
+    .page-thumb .thumb-num {
+      position: absolute;
+      bottom: 5px;
+      right: 7px;
+      font-size: 7px;
+      color: #d2d2d7;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: #aeaeb2;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎤 Karaoke PDF Maker</h1>
+      <p>Paste your lyrics and download a printable karaoke PDF</p>
+    </header>
+
+    <div class="card">
+      <div class="row" style="margin-bottom: 1.25rem;">
+        <div class="field-group" style="margin:0;">
+          <label for="song-title">Song title</label>
+          <input type="text" id="song-title" placeholder="e.g. Bohemian Rhapsody" />
+        </div>
+        <div class="field-group" style="margin:0;">
+          <label for="artist-name">Artist</label>
+          <input type="text" id="artist-name" placeholder="e.g. Queen" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="lyrics-input">Lyrics</label>
+        <textarea id="lyrics-input" placeholder="Paste your lyrics here...
+
+Separate verses with a blank line.
+Label sections like [Verse 1] or [Chorus] for small headings."></textarea>
+        <p class="hint">Tip: use [Verse 1], [Chorus], [Bridge] labels to mark sections.</p>
+      </div>
+
+      <div class="options-row">
+        <label for="lines-per-page">Lines per page:</label>
+        <select id="lines-per-page">
+          <option value="2">2 lines</option>
+          <option value="3" selected>3 lines</option>
+          <option value="4">4 lines</option>
+          <option value="5">5 lines</option>
+        </select>
+      </div>
+
+      <button class="btn-generate" id="generate-btn" onclick="generatePDF()">
+        Download Karaoke PDF
+      </button>
+
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="preview-section" id="preview-section">
+      <h2>Preview</h2>
+      <div class="preview-grid" id="preview-grid"></div>
+    </div>
+
+    <footer>Made with Claude &nbsp;·&nbsp; Works on iPad &amp; desktop</footer>
+  </div>
+
+  <script>
+    function parseLyrics(text) {
+      const lines = text.split('\n');
+      const items = [];
+      const sectionPattern = /^\[(.+)\]$/;
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) {
+          items.push({ type: 'break' });
+        } else if (sectionPattern.test(t)) {
+          items.push({ type: 'section', label: t.replace(/[\[\]]/g, '') });
+        } else {
+          items.push({ type: 'line', text: t });
+        }
+      }
+      return items;
+    }
+
+    function chunkIntoPages(items, linesPerPage) {
+      const pages = [];
+      let current = [];
+      let lineCount = 0;
+      let pendingSection = null;
+
+      for (const item of items) {
+        if (item.type === 'break') {
+          if (current.length > 0) {
+            pages.push(current);
+            current = [];
+            lineCount = 0;
+            pendingSection = null;
+          }
+          continue;
+        }
+        if (item.type === 'section') {
+          pendingSection = item.label;
+          continue;
+        }
+        if (item.type === 'line') {
+          if (lineCount === 0 && pendingSection) {
+            current.push({ type: 'section', label: pendingSection });
+            pendingSection = null;
+          }
+          current.push(item);
+          lineCount++;
+          if (lineCount >= linesPerPage) {
+            pages.push(current);
+            current = [];
+            lineCount = 0;
+            pendingSection = null;
+          }
+        }
+      }
+      if (current.length > 0) pages.push(current);
+      return pages;
+    }
+
+    function setStatus(msg, type) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = 'status ' + type;
+    }
+
+    function clearStatus() {
+      const el = document.getElementById('status');
+      el.className = 'status';
+    }
+
+    function renderPreview(pages, title) {
+      const section = document.getElementById('preview-section');
+      const grid = document.getElementById('preview-grid');
+      grid.innerHTML = '';
+      section.style.display = 'block';
+
+      for (let i = 0; i < pages.length; i++) {
+        const page = pages[i];
+        const thumb = document.createElement('div');
+        thumb.className = 'page-thumb';
+
+        if (title) {
+          const h = document.createElement('div');
+          h.className = 'thumb-header';
+          h.textContent = title;
+          thumb.appendChild(h);
+        }
+
+        const linesDiv = document.createElement('div');
+        linesDiv.className = 'thumb-lines';
+
+        for (const item of page) {
+          const d = document.createElement('div');
+          if (item.type === 'section') {
+            d.className = 'thumb-section';
+            d.textContent = item.label;
+          } else {
+            d.className = 'thumb-line';
+            d.textContent = item.text;
+          }
+          linesDiv.appendChild(d);
+        }
+
+        thumb.appendChild(linesDiv);
+
+        const num = document.createElement('div');
+        num.className = 'thumb-num';
+        num.textContent = i + 1;
+        thumb.appendChild(num);
+
+        grid.appendChild(thumb);
+      }
+    }
+
+    function buildPDF(pages, title, artist) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' });
+      const W = doc.internal.pageSize.getWidth();
+      const H = doc.internal.pageSize.getHeight();
+      const marginX = 72;
+      const topY = 80;
+      const bottomY = H - 50;
+
+      for (let p = 0; p < pages.length; p++) {
+        if (p > 0) doc.addPage();
+        const page = pages[p];
+
+        if (title || artist) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(180, 180, 180);
+          const header = [title, artist].filter(Boolean).join(' — ').toUpperCase();
+          doc.text(header, W / 2, 32, { align: 'center' });
+        }
+
+        const lyricLines = page.filter(i => i.type === 'line');
+        const sectionItems = page.filter(i => i.type === 'section');
+
+        let contentTopY = topY;
+        if (sectionItems.length > 0) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(10);
+          doc.setTextColor(160, 160, 160);
+          doc.text(sectionItems[0].label.toUpperCase(), W / 2, contentTopY, { align: 'center' });
+          contentTopY += 28;
+        }
+
+        const availH = bottomY - contentTopY;
+        const lineSpacing = Math.min(availH / Math.max(lyricLines.length, 1), 110);
+        let fontSize = Math.min(Math.max(lineSpacing * 0.38, 22), 52);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(fontSize);
+        doc.setTextColor(20, 20, 20);
+
+        const totalTextH = lyricLines.length * lineSpacing;
+        const startY = contentTopY + (availH - totalTextH) / 2 + lineSpacing * 0.5;
+
+        for (let li = 0; li < lyricLines.length; li++) {
+          const text = lyricLines[li].text;
+          const textW = doc.getTextWidth(text);
+          const availW = W - marginX * 2;
+          let fs = fontSize;
+          if (textW > availW) {
+            fs = fontSize * (availW / textW);
+            doc.setFontSize(fs);
+          }
+          doc.text(text, W / 2, startY + li * lineSpacing, { align: 'center' });
+          if (fs !== fontSize) doc.setFontSize(fontSize);
+        }
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(200, 200, 200);
+        doc.text(String(p + 1), W / 2, H - 28, { align: 'center' });
+      }
+
+      return doc;
+    }
+
+    function generatePDF() {
+      const lyrics = document.getElementById('lyrics-input').value.trim();
+      const title = document.getElementById('song-title').value.trim();
+      const artist = document.getElementById('artist-name').value.trim();
+      const linesPerPage = parseInt(document.getElementById('lines-per-page').value);
+      const btn = document.getElementById('generate-btn');
+
+      clearStatus();
+
+      if (!lyrics) {
+        setStatus('Please paste some lyrics before generating.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Creating your PDF...';
+
+      try {
+        const items = parseLyrics(lyrics);
+        const pages = chunkIntoPages(items, linesPerPage);
+
+        if (pages.length === 0) {
+          setStatus('No lyrics found. Please paste some lyrics and try again.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Download Karaoke PDF';
+          return;
+        }
+
+        renderPreview(pages, title);
+        const doc = buildPDF(pages, title, artist);
+        const filename = title ? title.replace(/[^a-z0-9]/gi, '_') + '_karaoke.pdf' : 'karaoke.pdf';
+        doc.save(filename);
+
+        setStatus('✓ PDF downloaded! Check your Downloads folder.', 'success');
+      } catch (e) {
+        setStatus('Something went wrong: ' + e.message, 'error');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Download Karaoke PDF';
+    }
+  </script>
+</body>
+</html>
